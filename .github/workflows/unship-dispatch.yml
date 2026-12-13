@@ -1,0 +1,20 @@
+# Runs when the Unship Forge app asks this repository to act (repository_dispatch).
+name: unship-dispatch
+
+on:
+  repository_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  receive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Show the request from Unship
+        env:
+          EVENT_TYPE: ${{ github.event.action }}
+          PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: |
+          echo "event type: $EVENT_TYPE"
+          echo "payload: $PAYLOAD"
