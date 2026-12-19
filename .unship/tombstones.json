@@ -1,1 +1,12 @@
-{}
+{
+  "ts-post-imports-pocket": {
+    "item": "POST /imports/pocket",
+    "kind": "endpoint",
+    "mode": "observe",
+    "reason": "no requests and no calls in the observation window 2026-12-19T15:23:23+00:00 to 2026-12-19T15:23:27+00:00",
+    "since": "2026-12-19T15:23:27+00:00",
+    "symbols": [
+      "app.routes.imports:import_pocket"
+    ]
+  }
+}
