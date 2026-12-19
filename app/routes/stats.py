@@ -1,11 +1,15 @@
 """Reading statistics for the current user."""
 
 import sqlite3
+from datetime import timedelta
 
 from fastapi import APIRouter
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
+from app import clock
 from app.auth import CurrentUser, Db
+from app.services.digest import render_digest_html
 from app.services.reading import estimate_read_minutes
 
 router = APIRouter(tags=["stats"])
@@ -53,3 +57,22 @@ def my_stats(user: CurrentUser, db: Db) -> MyStats:
         minutes_read=sum(estimate_read_minutes(i["word_count"]) for i in read),
         top_tags=top_tags(db, user["id"]),
     )
+
+
+@router.get("/stats/digest-preview", response_class=HTMLResponse)
+def digest_preview(user: CurrentUser, db: Db) -> HTMLResponse:
+    """Preview of this week's digest email: unread items saved in the last seven days."""
+    since = (clock.now() - timedelta(days=7)).isoformat(timespec="seconds")
+    rows = db.execute(
+        LIVE_ITEMS + " AND i.read_at IS NULL AND i.created_at >= ? ORDER BY i.created_at DESC",
+        (user["id"], since),
+    ).fetchall()
+    items = [
+        {
+            "title": r["title"],
+            "url": r["url"],
+            "read_minutes": estimate_read_minutes(r["word_count"]),
+        }
+        for r in rows
+    ]
+    return HTMLResponse(render_digest_html(user["name"], items))

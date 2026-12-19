@@ -16,3 +16,11 @@ def test_my_stats(client, alice) -> None:
         "minutes_read": 2,
         "top_tags": ["ops"],
     }
+
+
+def test_digest_preview_lists_recent_unread(client, alice) -> None:
+    cid = new_collection(client, alice)
+    new_item(client, alice, cid, title="Fresh read", url="https://a.com/fresh")
+    resp = client.get("/stats/digest-preview", headers=alice)
+    assert resp.headers["content-type"].startswith("text/html")
+    assert '<a href="https://a.com/fresh">Fresh read</a>' in resp.text
