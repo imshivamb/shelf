@@ -22,7 +22,6 @@ class ImportResult(BaseModel):
     skipped: int
 
 
-# unship: keep (resurrected 2026-12-19: 1 hit after tombstoning on 2026-12-19)
 @router.post("/imports/pocket")
 def import_pocket(body: PocketImport, user: CurrentUser, db: Db) -> ImportResult:
     """Import a Pocket HTML export into a collection, skipping URLs already saved there."""
