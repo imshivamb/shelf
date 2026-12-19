@@ -3,7 +3,7 @@
 import sqlite3
 from datetime import timedelta
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
@@ -25,6 +25,15 @@ class MyStats(BaseModel):
     read: int
     unread: int
     minutes_read: int
+    top_tags: list[str]
+
+
+class YearInReview(BaseModel):
+    year: int
+    saved: int
+    read: int
+    minutes_read: int
+    busiest_month: str | None
     top_tags: list[str]
 
 
@@ -56,6 +65,28 @@ def my_stats(user: CurrentUser, db: Db) -> MyStats:
         unread=len(items) - len(read),
         minutes_read=sum(estimate_read_minutes(i["word_count"]) for i in read),
         top_tags=top_tags(db, user["id"]),
+    )
+
+
+@router.get("/stats/year-in-review")
+def year_in_review(user: CurrentUser, db: Db, year: int = Query(ge=2000, le=2100)) -> YearInReview:
+    """A summary of one calendar year of reading, shown to users each December."""
+    items = db.execute(
+        LIVE_ITEMS + " AND substr(i.created_at, 1, 4) = ?", (user["id"], str(year))
+    ).fetchall()
+    read = [i for i in items if i["read_at"] and i["read_at"].startswith(str(year))]
+    months: dict[str, int] = {}
+    for item in items:
+        month = item["created_at"][:7]
+        months[month] = months.get(month, 0) + 1
+    busiest = max(sorted(months), key=months.__getitem__) if months else None
+    return YearInReview(
+        year=year,
+        saved=len(items),
+        read=len(read),
+        minutes_read=sum(estimate_read_minutes(i["word_count"]) for i in read),
+        busiest_month=busiest,
+        top_tags=top_tags(db, user["id"], year=year),
     )
 
 
