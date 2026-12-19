@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from unship.runtime import tombstoned
 
 from app.auth import CurrentUser, Db
 from app.routes.collections import get_owned_collection
@@ -23,8 +22,8 @@ class ImportResult(BaseModel):
     skipped: int
 
 
+# unship: keep (resurrected 2026-12-19: 1 hit after tombstoning on 2026-12-19)
 @router.post("/imports/pocket")
-@tombstoned("ts-post-imports-pocket")
 def import_pocket(body: PocketImport, user: CurrentUser, db: Db) -> ImportResult:
     """Import a Pocket HTML export into a collection, skipping URLs already saved there."""
     get_owned_collection(db, body.collection_id, user)
