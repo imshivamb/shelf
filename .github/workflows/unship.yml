@@ -1,0 +1,56 @@
+# Act on a decision made in Jira: retire, merge or restore one item. The Unship Forge app
+# starts this workflow (repository_dispatch); the code never leaves this repository's CI.
+name: unship
+
+on:
+  repository_dispatch:
+    types: [unship-retire, unship-merge, unship-restore]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  statuses: write
+  actions: write
+
+concurrency: unship  # one retirement at a time
+
+jobs:
+  act:
+    if: vars.UNSHIP_ENABLED != 'false'  # emergency stop: set the variable to false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      UNSHIP_FORGE_URL: ${{ secrets.UNSHIP_FORGE_URL }}
+      UNSHIP_FORGE_SECRET: ${{ secrets.UNSHIP_FORGE_SECRET }}
+      ITEM: ${{ github.event.client_payload.item }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync -q
+      - name: Set the commit author
+        run: |
+          git config user.name "unship[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Retire
+        if: github.event.action == 'unship-retire'
+        run: |
+          uv run unship record --source generate --ref HEAD --requests 1200 --env shared --out recordings
+          uv run unship retire --item "$ITEM" --window recorded
+      - name: Merge
+        if: github.event.action == 'unship-merge'
+        env:
+          APPROVED: ${{ toJson(github.event.client_payload.approved) }}
+        run: uv run unship merge --item "$ITEM" --approved "$APPROVED"
+      - name: Restore
+        if: github.event.action == 'unship-restore'
+        env:
+          TOMBSTONE: ${{ github.event.client_payload.tombstone }}
+          HIT: ${{ toJson(github.event.client_payload.hit) }}
+        run: uv run unship restore --id "$TOMBSTONE" --hit "$HIT"
+      - name: Scan the new main
+        run: gh workflow run unship-scan.yml --ref main
