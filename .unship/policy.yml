@@ -11,6 +11,8 @@ project:
     file: app/flags.json
     check: app.flags:is_enabled
   checks:                       # every change must pass these
+    - python -m ruff check .
+    - python -m ruff format --check .
     - python -m pytest -q tests/app
   replay:                       # how to run Shelf for recordings and the replay proof
     app: app.replay_app:create_replay_app
