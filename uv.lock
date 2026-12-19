@@ -910,7 +910,7 @@ dependencies = [
     { name = "uvicorn" },
 ]
 wheels = [
-    { filename = "unship-0.2.0-py3-none-any.whl", hash = "sha256:e677adeae864afe590b971a0cc6dabd4e9aeaffba854f9279dbc568a9a69853c" },
+    { filename = "unship-0.2.0-py3-none-any.whl", hash = "sha256:a8fbc871af8e1f8df96313514429ed5bb7c4a7633abdb1ecd582f94eaa4dd012" },
 ]
 
 [package.metadata]
