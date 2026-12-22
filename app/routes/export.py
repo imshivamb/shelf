@@ -5,16 +5,14 @@ import io
 import sqlite3
 
 from fastapi import APIRouter, Response
-from unship.runtime import tombstoned
 
 from app.auth import CurrentUser, Db
 from app.routes.collections import collection_out, get_owned_collection
 from app.routes.items import item_tags
-from app.services.spreadsheets import EXPORT_COLUMNS, build_workbook
+from app.services.spreadsheets import EXPORT_COLUMNS
 
 router = APIRouter(tags=["export"])
 
-XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 FORMULA_PREFIXES = ("=", "+", "-", "@")
 
 
@@ -77,15 +75,4 @@ def export_csv(collection_id: int, user: CurrentUser, db: Db) -> Response:
         buffer.getvalue(),
         media_type="text/csv",
         headers=attachment(f"collection-{collection_id}.csv"),
-    )
-
-
-@router.get("/collections/{collection_id}/export.xlsx")
-@tombstoned("ts-get-collections-collection-id-export-xlsx")
-def export_xlsx(collection_id: int, user: CurrentUser, db: Db) -> Response:
-    """The collection's items as an Excel workbook."""
-    collection = get_owned_collection(db, collection_id, user)
-    content = build_workbook(collection["name"], export_rows(db, collection_id))
-    return Response(
-        content, media_type=XLSX_TYPE, headers=attachment(f"collection-{collection_id}.xlsx")
     )
