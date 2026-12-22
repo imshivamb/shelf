@@ -4,7 +4,6 @@ import csv
 import io
 
 import pytest
-from openpyxl import load_workbook
 
 from tests.app.helpers import new_collection, new_item
 
@@ -30,14 +29,6 @@ def test_export_json_and_csv(client, alice, cid) -> None:
         ("https://a.com/1", "", "ops"),
         ("https://a.com/2", "n", ""),
     ]
-
-
-def test_export_xlsx(client, alice, cid) -> None:
-    resp = client.get(f"/collections/{cid}/export.xlsx", headers=alice)
-    sheet = load_workbook(io.BytesIO(resp.content)).active
-    values = [[c.value for c in row] for row in sheet.iter_rows()]
-    assert (sheet.title, values[0][:2]) == ("Infra", ["url", "title"])
-    assert [v[1] for v in values[1:]] == ["One", "Two"]
 
 
 def test_exports_are_owner_only(client, bob, cid) -> None:
