@@ -5,6 +5,7 @@ import io
 import sqlite3
 
 from fastapi import APIRouter, Response
+from unship.runtime import tombstoned
 
 from app.auth import CurrentUser, Db
 from app.routes.collections import collection_out, get_owned_collection
@@ -80,6 +81,7 @@ def export_csv(collection_id: int, user: CurrentUser, db: Db) -> Response:
 
 
 @router.get("/collections/{collection_id}/export.xlsx")
+@tombstoned("ts-get-collections-collection-id-export-xlsx")
 def export_xlsx(collection_id: int, user: CurrentUser, db: Db) -> Response:
     """The collection's items as an Excel workbook."""
     collection = get_owned_collection(db, collection_id, user)
